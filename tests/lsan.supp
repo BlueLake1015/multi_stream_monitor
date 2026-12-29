@@ -1,0 +1,5 @@
+leak:libfontconfig
+leak:libQt6
+leak:libpulse
+leak:libasound
+leak:libdbus

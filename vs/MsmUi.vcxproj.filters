@@ -1,0 +1,127 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{6f248f0d-b6b2-5b71-b3b4-189e5d69cb2e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{abc12eba-acdf-546d-a9aa-c811428e0a8a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\app\src\AppSettings.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\AppSettings.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\DetailsPanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\DetailsPanel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\EventLog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\EventLog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\HistoryPlot.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\HistoryPlot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\KeepAwake.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\KeepAwake.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\Layout.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\Layout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\LayoutDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\LayoutDialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\MainWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\MainWindow.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\Monitor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\Monitor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\Notifier.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\Notifier.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\RulesEditor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\RulesEditor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\ServiceFinder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\ServiceFinder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\SettingsDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\SettingsDialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\StreamDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\StreamDialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\StreamPanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\StreamPanel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\Theme.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\Theme.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\Wall.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\Wall.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\WebServer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\WebServer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\app\src\Workspace.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\app\src\Workspace.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

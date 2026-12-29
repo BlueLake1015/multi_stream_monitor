@@ -1,0 +1,12 @@
+/build*/
+/build*.log
+/deps/
+/dist/
+/out/
+/vs/local.props
+/.vscode/
+/.vs/
+/.idea/
+/CMakeUserPresets.json
+*.user
+__pycache__/

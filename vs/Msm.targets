@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Build steps that Visual Studio does not have itself: Qt's code generator, and
+     collecting the DLLs next to the programs. No extension is needed. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Target Name="MsmCheckLibraries" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(MsmUseFFmpeg)'=='true' And !Exists('$(MsmFFmpegDir)include\libavcodec\avcodec.h')"
+           Text="FFmpeg is not in $(MsmFFmpegDir). See 'Windows' in README.md." />
+    <Error Condition="'$(MsmUseQt)'=='true' And !Exists('$(MsmQtDir)bin\moc.exe')"
+           Text="Qt 6 for MSVC is not in $(MsmQtDir). See 'Windows' in README.md." />
+  </Target>
+
+  <!-- moc. Every header and source file of the project with Q_OBJECT is found here. The
+       results for headers are compiled together as mocs.cpp. -->
+  <ItemGroup Condition="'$(MsmUseQt)'=='true'">
+    <ClCompile Include="$(MsmMocDir)mocs.cpp" Visible="false" />
+  </ItemGroup>
+  <Target Name="MsmFindQtSources" Condition="'$(MsmUseQt)'=='true'">
+    <MakeDir Directories="$(MsmMocDir)" />
+    <ItemGroup>
+      <MsmMoc Include="@(ClInclude)" Condition="'%(FullPath)'!='' And $([System.IO.File]::ReadAllText('%(FullPath)').Contains('Q_OBJECT'))">
+        <Result>moc_%(Filename).cpp</Result>
+      </MsmMoc>
+      <MsmMocIncluded Include="@(MsmMoc->'%(Result)')" />
+      <MsmMocCpp Include="@(ClCompile)" Condition="'%(Filename)'!='mocs'" />
+      <MsmMoc Include="@(MsmMocCpp)" Condition="'%(FullPath)'!='' And $([System.IO.File]::ReadAllText('%(FullPath)').Contains('Q_OBJECT'))">
+        <Result>%(Filename).moc</Result>
+      </MsmMoc>
+    </ItemGroup>
+  </Target>
+  <Target Name="MsmRunMoc" DependsOnTargets="MsmFindQtSources" Inputs="%(MsmMoc.FullPath)" Outputs="$(MsmMocDir)%(MsmMoc.Result)">
+    <Exec Condition="'%(MsmMoc.Identity)'!=''" StandardOutputImportance="low"
+          Command="&quot;$(MsmQtDir)bin\moc.exe&quot; --compiler-flavor=msvc -DWIN32 -D_WIN32 -D_WIN64 &quot;-I$(MsmRoot)core&quot; &quot;-I$(MsmRoot)app\src&quot; &quot;-I$(MsmQtDir)include&quot; &quot;-I$(MsmQtDir)include\QtCore&quot; &quot;%(MsmMoc.FullPath)&quot; -o &quot;$(MsmMocDir)%(MsmMoc.Result)&quot;" />
+  </Target>
+  <Target Name="MsmQtSources" BeforeTargets="ClCompile" DependsOnTargets="MsmRunMoc" Condition="'$(MsmUseQt)'=='true'">
+    <WriteLinesToFile File="$(MsmMocDir)mocs.cpp" Lines="// Results of moc;@(MsmMocIncluded->'#include &quot;%(Identity)&quot;')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Target Name="MsmCleanQtSources" AfterTargets="Clean" Condition="'$(MsmUseQt)'=='true'">
+    <RemoveDir Directories="$(MsmMocDir)" />
+  </Target>
+
+  <!-- DLLs of FFmpeg, and of Qt with its plugins -->
+  <Target Name="MsmDeploy" AfterTargets="Link" Condition="'$(MsmDeployQt)'=='true'" Inputs="$(TargetPath)" Outputs="$(IntDir)deploy.stamp">
+    <ItemGroup>
+      <MsmDll Include="$(MsmFFmpegDir)bin\*.dll" />
+      <MsmLicense Include="$(MsmFFmpegDir)licenses\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MsmDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(MsmLicense)" DestinationFiles="@(MsmLicense->'$(OutDir)licenses\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Exec StandardOutputImportance="low"
+          Command="&quot;$(MsmQtDir)bin\windeployqt.exe&quot; --$(Configuration.ToLower()) --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw &quot;$(TargetPath)&quot;" />
+    <Copy SourceFiles="$(MsmQtDir)plugins\platforms\qoffscreen$(MsmQtDebug).dll;$(MsmQtDir)bin\Qt6Test$(MsmQtDebug).dll" DestinationFiles="$(OutDir)platforms\qoffscreen$(MsmQtDebug).dll;$(OutDir)Qt6Test$(MsmQtDebug).dll" SkipUnchangedFiles="true" />
+    <Touch Files="$(IntDir)deploy.stamp" AlwaysCreate="true" />
+  </Target>
+</Project>

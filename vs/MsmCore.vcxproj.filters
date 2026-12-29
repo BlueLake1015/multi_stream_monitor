@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{6f248f0d-b6b2-5b71-b3b4-189e5d69cb2e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{abc12eba-acdf-546d-a9aa-c811428e0a8a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\core\Alarm.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Alarm.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\AudioMeter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\AudioMeter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\AudioOutput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\AudioOutput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\Channel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Channel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\core\FFmpeg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\Hardware.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Hardware.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\Log.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Log.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\core\PacketQueue.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\core\PlayClock.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\Recorder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Recorder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\core\SiTables.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\SiText.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\SiText.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\Source.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Source.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\core\Timing.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\TsAnalyzer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\TsAnalyzer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\VideoAnalyzer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\VideoAnalyzer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClCompile Include="..\core\Worker.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="..\core\Worker.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

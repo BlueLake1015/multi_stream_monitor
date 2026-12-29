@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.21)
+project(MultiStreamMonitor VERSION 0.1.0 LANGUAGES C CXX DESCRIPTION "Multi stream viewer and monitor for Windows and Linux")
+
+option(MSM_BUILD_TESTS "Build the tests" ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+list(PREPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+include(GNUInstallDirs)
+
+if(MSVC)
+  add_compile_options(/W4 /utf-8 /permissive- /EHsc)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX)
+else()
+  add_compile_options(-Wall -Wextra)
+endif()
+
+find_package(Threads REQUIRED)
+find_package(FFmpeg 6.1 REQUIRED COMPONENTS avdevice avcodec avfilter avformat avutil swresample swscale)
+
+add_subdirectory(core)
+if(EXISTS "${PROJECT_SOURCE_DIR}/app/CMakeLists.txt")
+  add_subdirectory(app)
+endif()
+
+add_executable(msm-probe tools/msm_probe.cpp)
+target_link_libraries(msm-probe PRIVATE MsmCore)
+install(TARGETS msm-probe RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+if(MSM_BUILD_TESTS AND EXISTS "${PROJECT_SOURCE_DIR}/tests/CMakeLists.txt")
+  enable_testing()
+  add_subdirectory(tests)
+endif()
+
+# Packages for Linux: cpack --config build/CPackConfig.cmake -B dist
+install(FILES README.md DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/multistreammonitor")
+install(FILES third_party/miniaudio/LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/multistreammonitor" RENAME LICENSE.miniaudio)
+set(CPACK_GENERATOR DEB TGZ)
+set(CPACK_PACKAGE_NAME multistreammonitor)
+set(CPACK_PACKAGE_VENDOR "MSP")
+set(CPACK_PACKAGE_CONTACT "MSP <noreply@localhost>")
+set(CPACK_STRIP_FILES ON)
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_SECTION video)
+include(CPack)

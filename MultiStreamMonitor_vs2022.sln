@@ -1,0 +1,68 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36015.10
+MinimumVisualStudioVersion = 17.0.31903.59
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MultiStreamMonitor", "vs\MultiStreamMonitor.vcxproj", "{23A61021-E271-57E6-B409-A34D83EED07E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MsmCore", "vs\MsmCore.vcxproj", "{92D31210-D8AF-5345-95A5-D00265C361D7}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MsmUi", "vs\MsmUi.vcxproj", "{AA790259-44C5-5729-A3D2-0CD4E5F92FA9}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "msm-probe", "vs\msm-probe.vcxproj", "{0452BBAE-ADC0-5EC1-B014-E428D31DAC22}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_core", "vs\test_core.vcxproj", "{1BD9A29E-8D3E-5354-8C0A-2BC2264483B3}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_streams", "vs\test_streams.vcxproj", "{8A3C3AA3-38FF-55F5-9071-50E4CFE70303}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "test_ui", "vs\test_ui.vcxproj", "{4BCF9964-EBD7-5304-BCEE-25CB23D98DBC}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{E38C184C-D708-57EB-830A-9752A0A89ECF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{23A61021-E271-57E6-B409-A34D83EED07E}.Debug|x64.ActiveCfg = Debug|x64
+		{23A61021-E271-57E6-B409-A34D83EED07E}.Debug|x64.Build.0 = Debug|x64
+		{23A61021-E271-57E6-B409-A34D83EED07E}.Release|x64.ActiveCfg = Release|x64
+		{23A61021-E271-57E6-B409-A34D83EED07E}.Release|x64.Build.0 = Release|x64
+		{92D31210-D8AF-5345-95A5-D00265C361D7}.Debug|x64.ActiveCfg = Debug|x64
+		{92D31210-D8AF-5345-95A5-D00265C361D7}.Debug|x64.Build.0 = Debug|x64
+		{92D31210-D8AF-5345-95A5-D00265C361D7}.Release|x64.ActiveCfg = Release|x64
+		{92D31210-D8AF-5345-95A5-D00265C361D7}.Release|x64.Build.0 = Release|x64
+		{AA790259-44C5-5729-A3D2-0CD4E5F92FA9}.Debug|x64.ActiveCfg = Debug|x64
+		{AA790259-44C5-5729-A3D2-0CD4E5F92FA9}.Debug|x64.Build.0 = Debug|x64
+		{AA790259-44C5-5729-A3D2-0CD4E5F92FA9}.Release|x64.ActiveCfg = Release|x64
+		{AA790259-44C5-5729-A3D2-0CD4E5F92FA9}.Release|x64.Build.0 = Release|x64
+		{0452BBAE-ADC0-5EC1-B014-E428D31DAC22}.Debug|x64.ActiveCfg = Debug|x64
+		{0452BBAE-ADC0-5EC1-B014-E428D31DAC22}.Debug|x64.Build.0 = Debug|x64
+		{0452BBAE-ADC0-5EC1-B014-E428D31DAC22}.Release|x64.ActiveCfg = Release|x64
+		{0452BBAE-ADC0-5EC1-B014-E428D31DAC22}.Release|x64.Build.0 = Release|x64
+		{1BD9A29E-8D3E-5354-8C0A-2BC2264483B3}.Debug|x64.ActiveCfg = Debug|x64
+		{1BD9A29E-8D3E-5354-8C0A-2BC2264483B3}.Debug|x64.Build.0 = Debug|x64
+		{1BD9A29E-8D3E-5354-8C0A-2BC2264483B3}.Release|x64.ActiveCfg = Release|x64
+		{1BD9A29E-8D3E-5354-8C0A-2BC2264483B3}.Release|x64.Build.0 = Release|x64
+		{8A3C3AA3-38FF-55F5-9071-50E4CFE70303}.Debug|x64.ActiveCfg = Debug|x64
+		{8A3C3AA3-38FF-55F5-9071-50E4CFE70303}.Debug|x64.Build.0 = Debug|x64
+		{8A3C3AA3-38FF-55F5-9071-50E4CFE70303}.Release|x64.ActiveCfg = Release|x64
+		{8A3C3AA3-38FF-55F5-9071-50E4CFE70303}.Release|x64.Build.0 = Release|x64
+		{4BCF9964-EBD7-5304-BCEE-25CB23D98DBC}.Debug|x64.ActiveCfg = Debug|x64
+		{4BCF9964-EBD7-5304-BCEE-25CB23D98DBC}.Debug|x64.Build.0 = Debug|x64
+		{4BCF9964-EBD7-5304-BCEE-25CB23D98DBC}.Release|x64.ActiveCfg = Release|x64
+		{4BCF9964-EBD7-5304-BCEE-25CB23D98DBC}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{1BD9A29E-8D3E-5354-8C0A-2BC2264483B3} = {E38C184C-D708-57EB-830A-9752A0A89ECF}
+		{8A3C3AA3-38FF-55F5-9071-50E4CFE70303} = {E38C184C-D708-57EB-830A-9752A0A89ECF}
+		{4BCF9964-EBD7-5304-BCEE-25CB23D98DBC} = {E38C184C-D708-57EB-830A-9752A0A89ECF}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {F463EBD9-182C-5B82-9DA8-757ADE37030C}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Multi Stream Monitor
+Comment=Watch many video streams at once
+Exec=MultiStreamMonitor %U
+Icon=multistreammonitor
+Terminal=false
+Categories=AudioVideo;Video;Monitor;
+MimeType=application/json;audio/x-mpegurl;video/mp2t;
