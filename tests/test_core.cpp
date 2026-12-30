@@ -698,6 +698,21 @@ private slots:
         QCOMPARE(present(&ts, 5), QString());
     }
 
+    void noSignalSaysWhy()
+    {
+        SourceStatus source;
+        source.error = "Connection refused";
+        const auto why = [&](SourceStatus::State state) {
+            source.state = state;
+            const Observation o = observe(source, nullptr, {}, 0, {}, DecodeMode::Full, 100 * Second);
+            const auto &c = o.conditions[size_t(AlarmType::NoSignal)];
+            return c.present ? QString::fromStdString(c.detail) : QStringLiteral("no alarm");
+        };
+        QCOMPARE(why(SourceStatus::State::Failed), QStringLiteral("Connection refused"));
+        QCOMPARE(why(SourceStatus::State::Connecting), QStringLiteral("Connection refused")); // trying again
+        QCOMPARE(why(SourceStatus::State::Running), QString()); // the fault is an old one
+    }
+
     void layouts()
     {
         for (const Layout &l : Layout::presets()) { // every part of the grid belongs to exactly one cell

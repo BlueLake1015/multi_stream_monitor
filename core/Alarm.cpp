@@ -76,7 +76,7 @@ Observation observe(const SourceStatus &source, const TsReport *ts, const Channe
     if (source.state == SourceStatus::State::Stopped || source.state == SourceStatus::State::Ended)
         return o;
     if (source.state != SourceStatus::State::Running || !source.lastData || now - source.lastData > Second) {
-        set(AlarmType::NoSignal, source.state == SourceStatus::State::Failed ? source.error : "");
+        set(AlarmType::NoSignal, source.state == SourceStatus::State::Running ? "" : source.error); // which can be an old one while it runs
         return o;
     }
     if (ts) {
