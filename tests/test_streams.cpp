@@ -5,6 +5,7 @@
 #include "Source.h"
 
 #include <QDir>
+#include <QLibrary>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -66,6 +67,46 @@ private:
         }
         uint64_t pictures() const { return channel->stats().pictures; }
     };
+
+    // A driver that is only made for these tests stands in for a GPU. Its pictures are plain light grey.
+    struct FakeGpu {
+        std::array<QLibrary, 2> libraries;
+        bool loaded = true;
+
+        FakeGpu(bool refuse, int goodPictures, int goodCopies)
+        {
+#ifdef Q_OS_WIN
+            const char *names[] = {"nvcuda.dll", "nvcuvid.dll"};
+#else
+            const char *names[] = {"libcuda.so.1", "libnvcuvid.so.1"};
+#endif
+            // FFmpeg asks for these names and gets what is loaded already
+            for (size_t i = 0; i < 2; ++i) {
+                libraries[i].setFileName(QStringLiteral("%1/test_gpu/%2").arg(QCoreApplication::applicationDirPath(), QLatin1String(names[i])));
+                const auto prepare = reinterpret_cast<void (*)(int, int, int)>(libraries[i].resolve("prepareFakeGpu"));
+                if (prepare)
+                    prepare(refuse, goodPictures, goodCopies);
+                loaded = loaded && prepare;
+            }
+        }
+    };
+    static ChannelSettings withGpu()
+    {
+        ChannelSettings settings;
+        settings.hardware = true;
+        return settings;
+    }
+    static bool grey(const Watch &w)
+    {
+        const auto p = w.channel->picture();
+        for (int x = 0; p && x < p->width; x += 8) {
+            const uint8_t *pixel = p->pixels.data() + p->stride * (p->height / 2) + x * 4;
+            if (std::abs(pixel[0] - 214) > 4 || std::abs(pixel[1] - 214) > 4 || std::abs(pixel[2] - 214) > 4)
+                return false;
+        }
+        return p != nullptr;
+    }
+    static QString decoder(const Watch &w) { return QString::fromStdString(w.channel->stats().decoder); }
 
 private slots:
     void servicesOfAFile()
@@ -131,6 +172,19 @@ private slots:
             QVERIFY2(!r.checks[size_t(c)].count, tsCheckName(c));
     }
 
+    void soundThatHasToBeRecognised()
+    {
+        Watch w(path("latm.ts"));
+        QVERIFY(wait([&] { return w.channel->stats().audio.size() == 2; }));
+        QVERIFY(wait([&] {
+            const auto audio = w.channel->stats().audio;
+            return audio[0].levels.momentary > -40 && audio[1].levels.momentary > -40;
+        }));
+        QCOMPARE(w.channel->stats().audio[0].codec, std::string("aac_latm"));
+        QCOMPARE(w.channel->stats().audio[1].codec, std::string("dts"));
+        QVERIFY(wait([&] { return w.pictures() > 5; }));
+    }
+
     void fileEnds()
     {
         Watch w(path("clip.mp4"), 0, {}, false);
@@ -172,19 +226,6 @@ private slots:
         QVERIFY(wait([&] { return w.alarm(AlarmType::Freeze) && w.alarm(AlarmType::Loud); }));
         QVERIFY(!w.raised.contains(QLatin1String("black")));
     }
-    void soundThatHasToBeRecognised()
-    {
-        Watch w(path("latm.ts"));
-        QVERIFY(wait([&] { return w.channel->stats().audio.size() == 2; }));
-        QVERIFY(wait([&] {
-            const auto audio = w.channel->stats().audio;
-            return audio[0].levels.momentary > -40 && audio[1].levels.momentary > -40;
-        }));
-        QCOMPARE(w.channel->stats().audio[0].codec, std::string("aac_latm"));
-        QCOMPARE(w.channel->stats().audio[1].codec, std::string("dts"));
-        QVERIFY(wait([&] { return w.pictures() > 5; }));
-    }
-
 
     void aSmallClockIsMotion()
     {
@@ -398,6 +439,73 @@ private slots:
         settings.mode = DecodeMode::Fast; // while it runs
         w.channel->setSettings(settings);
         QVERIFY(wait([&] { return w.pictures() > 60; }));
+    }
+
+    void gpuDecodes_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::addColumn<QString>("name");
+        QTest::newRow("H.264") << "clean.ts" << "h264, cuda";
+        QTest::newRow("AV1") << "av1.mkv" << "av1, cuda"; // the usual decoder is dav1d
+        QTest::newRow("MPEG-2, interlaced") << "mpts.ts" << "mpeg2video, cuda";
+    }
+    void gpuDecodes()
+    {
+        const FakeGpu gpu(false, -1, -1);
+        QVERIFY(gpu.loaded);
+        QFETCH(QString, file);
+        Watch w(media(qPrintable(file)).toStdString(), file == "mpts.ts" ? 103 : 0, withGpu());
+        QVERIFY(wait([&] { return w.pictures() > 30; }));
+        QTEST(decoder(w), "name");
+        QVERIFY(grey(w));
+        QCOMPARE(int(w.channel->stats().videoErrors), 0);
+        QCOMPARE(w.channel->stats().pixelFormat, std::string("nv12"));
+        w.channel->setSettings({}); // switched off while it runs
+        QVERIFY(wait([&] { return !decoder(w).contains(QLatin1String("cuda")) && w.pictures() > 60 && !grey(w); }));
+    }
+
+    void gpuRefuses_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::addColumn<QString>("name");
+        QTest::newRow("H.264") << "clean.ts" << "h264";
+        QTest::newRow("AV1") << "av1.mkv" << "libdav1d";
+    }
+    void gpuRefuses()
+    {
+        const FakeGpu gpu(true, -1, -1);
+        QVERIFY(gpu.loaded);
+        QFETCH(QString, file);
+        Watch w(media(qPrintable(file)).toStdString(), 0, withGpu(), false); // 150 pictures
+        QVERIFY(wait([&] { return w.source.status().state == SourceStatus::State::Ended; }));
+        wait([&] { return w.pictures() >= 150; }, 3000);
+        QVERIFY2(w.pictures() >= 148, qPrintable(QString::number(w.pictures()))); // nothing is lost
+        QTEST(decoder(w), "name");
+        QVERIFY(!grey(w));
+        QCOMPARE(int(w.channel->stats().videoErrors), 0);
+    }
+
+    void gpuFails_data()
+    {
+        QTest::addColumn<int>("goodPictures");
+        QTest::addColumn<int>("goodCopies");
+        QTest::newRow("does not decode any more") << 60 << -1;
+        QTest::newRow("cannot copy any more") << -1 << 120; // two parts of each picture
+        QTest::newRow("never could copy") << -1 << 0;
+    }
+    void gpuFails()
+    {
+        QFETCH(int, goodPictures);
+        QFETCH(int, goodCopies);
+        const FakeGpu gpu(false, goodPictures, goodCopies);
+        QVERIFY(gpu.loaded);
+        Watch w(path("clean.ts"), 0, withGpu());
+        if (goodCopies)
+            QVERIFY(wait([&] { return decoder(w) == QLatin1String("h264, cuda") && grey(w); }));
+        QVERIFY(wait([&] { return decoder(w) == QLatin1String("h264") && w.channel->picture() && !grey(w); }));
+        const uint64_t before = w.pictures();
+        QVERIFY(wait([&] { w.alarm(AlarmType::NoVideo); return w.pictures() > before + 50; }));
+        QVERIFY2(!w.raised.contains(QLatin1String("no_video")), qPrintable(w.raised.join(QLatin1Char(' '))));
     }
 };
 

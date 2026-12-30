@@ -16,11 +16,15 @@ struct Channel::Pool {
 };
 
 struct Channel::VideoState {
+    GpuDecoding gpu;         // before the decoder, which uses it to the end
+    unsigned failedGpu = 0;  // methods that did not work with this stream
+    int gpuErrors = 0;       // packets in succession
     CodecContextPtr decoder;
     std::shared_ptr<const EsInfo> es;
-    std::string hardware;
+    std::string decoderName; // as shown
     DecodeMode mode = DecodeMode::Full;
     bool wantHardware = false;
+    bool wholePictures = false; // every picture is a key picture
     bool waitForKey = true;
     Micros waitingSince = 0;
     FramePtr frame{av_frame_alloc()}, software{av_frame_alloc()}, progressive{av_frame_alloc()};
@@ -314,7 +318,14 @@ bool Channel::waitUntil(Micros wall)
 
 CodecContextPtr Channel::openDecoder(const EsInfo &es, const ChannelSettings &settings) const
 {
-    const AVCodec *codec = avcodec_find_decoder(es.parameters->codec_id);
+    const AVCodec *codec = nullptr;
+    if (es.type == AVMEDIA_TYPE_VIDEO) {
+        v_->gpu = {};
+        if (settings.hardware)
+            codec = findGpuDecoder(es.parameters->codec_id, v_->failedGpu, v_->gpu);
+    }
+    if (!codec)
+        codec = avcodec_find_decoder(es.parameters->codec_id);
     if (!codec) {
         log(LogLevel::Warning, std::string("no decoder for ") + avcodec_get_name(es.parameters->codec_id));
         return nullptr;
@@ -333,10 +344,8 @@ CodecContextPtr Channel::openDecoder(const EsInfo &es, const ChannelSettings &se
             c->skip_loop_filter = AVDISCARD_NONREF;
         else if (settings.mode == DecodeMode::KeyFrames)
             c->skip_frame = AVDISCARD_NONKEY;
-        if (settings.hardware)
-            v_->hardware = useHardware(*c, *codec);
-        else
-            v_->hardware.clear();
+        if (v_->gpu)
+            useGpu(*c, v_->gpu);
     }
     if (const int code = avcodec_open2(c.get(), codec, nullptr); code < 0) {
         log(LogLevel::Warning, std::string(codec->name) + ": " + errorText(code));
@@ -354,18 +363,13 @@ void Channel::videoLoop()
             v.es = item->es;
             v.mode = settings.mode;
             v.wantHardware = settings.hardware;
-            v.decoder = openDecoder(*v.es, settings);
+            v.failedGpu = 0;
+            openVideoDecoder(settings);
             const AVCodecDescriptor *kind = avcodec_descriptor_get(v.es->parameters->codec_id);
-            const bool wholePictures = v.es->parameters->codec_id == AV_CODEC_ID_WRAPPED_AVFRAME || (kind && kind->props & AV_CODEC_PROP_INTRA_ONLY);
-            v.waitForKey = !wholePictures;
+            v.wholePictures = v.es->parameters->codec_id == AV_CODEC_ID_WRAPPED_AVFRAME || (kind && kind->props & AV_CODEC_PROP_INTRA_ONLY);
+            v.waitForKey = !v.wholePictures;
             v.waitingSince = nowUs();
             v.recent.clear();
-            if (v.decoder) {
-                std::lock_guard lock(mutex_);
-                stats_.decoder = v.decoder->codec->name;
-                if (!v.hardware.empty())
-                    stats_.decoder += ", " + v.hardware;
-            }
         }
         if (!v.decoder)
             continue;
@@ -375,29 +379,84 @@ void Channel::videoLoop()
             v.waitForKey = false;
         }
 
-        // Far behind: only what is needed for the following pictures, until it is made up
-        if (v.mode != DecodeMode::KeyFrames)
-            v.decoder->skip_frame = v.behind ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
-        const int sent = avcodec_send_packet(v.decoder.get(), item->packet.get());
-        if (sent < 0 && sent != AVERROR(EAGAIN)) {
-            std::lock_guard lock(mutex_);
-            ++stats_.videoErrors;
-        }
-        while (avcodec_receive_frame(v.decoder.get(), v.frame.get()) >= 0) {
-            AVFrame *frame = v.frame.get();
-            if (const auto *d = av_pix_fmt_desc_get(AVPixelFormat(frame->format)); d && d->flags & AV_PIX_FMT_FLAG_HWACCEL) {
-                av_frame_unref(v.software.get());
-                if (av_hwframe_transfer_data(v.software.get(), frame, 0) < 0)
-                    continue;
-                av_frame_copy_props(v.software.get(), frame);
-                frame = v.software.get();
+        while (v.decoder && !decodeVideo(*item->packet, settings)) {
+            // The GPU cannot go on: with another method, at last without it. A GPU that refuses a stream
+            // does so with the first packet or a new format, so that nothing is lost.
+            const bool here = v.gpu.refused || v.wholePictures || item->packet->flags & AV_PKT_FLAG_KEY;
+            v.failedGpu |= 1u << v.gpu.type;
+            openVideoDecoder(settings);
+            if (!here) {
+                v.waitForKey = true;
+                v.waitingSince = nowUs();
+                break;
             }
-            showFrame(*frame, settings);
-            av_frame_unref(v.frame.get());
-            if (stopping_)
-                return;
         }
+        if (stopping_)
+            return;
     }
+}
+
+void Channel::openVideoDecoder(const ChannelSettings &settings)
+{
+    VideoState &v = *v_;
+    v.decoder.reset();
+    v.gpuErrors = 0;
+    while (!(v.decoder = openDecoder(*v.es, settings)) && v.gpu)
+        v.failedGpu |= 1u << v.gpu.type;
+    setDecoderName(false);
+}
+
+// What really decodes, which the first picture tells
+void Channel::setDecoderName(bool byGpu)
+{
+    VideoState &v = *v_;
+    std::string name = v.decoder ? v.decoder->codec->name : "";
+    if (byGpu)
+        name += std::string(", ") + v.gpu.name();
+    if (name == v.decoderName)
+        return;
+    v.decoderName = name;
+    std::lock_guard lock(mutex_);
+    stats_.decoder = std::move(name);
+}
+
+// Returns false when the GPU does not work
+bool Channel::decodeVideo(const AVPacket &packet, const ChannelSettings &settings)
+{
+    VideoState &v = *v_;
+    const auto giveUp = [&](const char *why) {
+        log(LogLevel::Info, std::string(v.gpu.name()) + ", " + avcodec_get_name(v.decoder->codec_id) + ": " + why);
+        return false;
+    };
+    // Far behind: only what is needed for the following pictures, until it is made up
+    if (v.mode != DecodeMode::KeyFrames)
+        v.decoder->skip_frame = v.behind ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
+    const int sent = avcodec_send_packet(v.decoder.get(), &packet);
+    if (v.gpu.refused)
+        return giveUp("the GPU cannot decode this stream");
+    const bool failed = sent < 0 && sent != AVERROR(EAGAIN);
+    if (failed) {
+        std::lock_guard lock(mutex_);
+        ++stats_.videoErrors;
+    }
+    // A damaged stream has some errors, a GPU that is gone has nothing else
+    v.gpuErrors = failed ? v.gpuErrors + 1 : 0;
+    if (v.gpu && v.gpuErrors >= 10)
+        return giveUp("the GPU does not decode any more");
+    while (!stopping_ && avcodec_receive_frame(v.decoder.get(), v.frame.get()) >= 0) {
+        AVFrame *frame = v.frame.get();
+        const auto *format = av_pix_fmt_desc_get(AVPixelFormat(frame->format));
+        const bool byGpu = format && format->flags & AV_PIX_FMT_FLAG_HWACCEL;
+        if (byGpu) {
+            if (!copyFromGpu(*v.software, *frame))
+                return giveUp("the pictures cannot be copied from the GPU");
+            frame = v.software.get();
+        }
+        setDecoderName(byGpu);
+        showFrame(*frame, settings);
+        av_frame_unref(v.frame.get());
+    }
+    return true;
 }
 
 void Channel::showFrame(AVFrame &frame, const ChannelSettings &settings)

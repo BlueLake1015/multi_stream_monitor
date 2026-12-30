@@ -17,6 +17,7 @@
 | [Source](../core/Source.h) | One address. Receives, reconnects, splits into programmes. All streams with the same address share it. |
 | [TsAnalyzer](../core/TsAnalyzer.h) | Tables, bit rates, TR 101 290 and SCTE 35, from the bytes before FFmpeg sees them |
 | [Channel](../core/Channel.h) | One programme: decoders, clock, meters, recording |
+| [Hardware](../core/Hardware.h) | Finds a decoder for the GPU and copies its pictures |
 | [PlayClock.h](../core/PlayClock.h) | `Timeline` makes timestamps continuous, `PlayClock` decides when something is shown |
 | [Alarm](../core/Alarm.h) | `observe()` finds what is wrong now, `AlarmTracker` applies the rules over time |
 | [Worker](../core/Worker.h) | Threads that are used again |
@@ -42,6 +43,10 @@ streams of a programme by the same amount, so that sound and picture stay togeth
 
 **Live streams set the pace**: `PlayClock` moves everything back when data comes too late and slowly reduces a
 delay that has become too long. Files and HTTP are read one second ahead instead.
+
+**A decoder uses either the GPU or the processor**, never both by turns. FFmpeg would go over to software inside a decoder, but
+the decoder of AV1 that knows GPUs has no software part, and the program would not notice. So `Channel` opens a new decoder with
+the next method when the GPU refuses a stream or fails, and gives it the same packet again.
 
 **Input threads never end** (`Worker`). libsrt has an object per thread; in DLLs built with MinGW its
 destruction damages the heap. This was found with the FFmpeg package used here and SRT 1.5.7.

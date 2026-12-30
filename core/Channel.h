@@ -132,6 +132,9 @@ private:
     void videoLoop();
     void audioLoop();
     CodecContextPtr openDecoder(const EsInfo &es, const ChannelSettings &settings) const;
+    void openVideoDecoder(const ChannelSettings &settings);
+    void setDecoderName(bool byGpu);
+    bool decodeVideo(const AVPacket &packet, const ChannelSettings &settings);
     void showFrame(AVFrame &frame, const ChannelSettings &settings);
     bool convert(const AVFrame &frame, const ChannelSettings &settings);
     void publish();

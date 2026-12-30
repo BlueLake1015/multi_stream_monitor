@@ -44,6 +44,14 @@
     <ProjectReference Include="MsmUi.vcxproj">
       <Project>{AA790259-44C5-5729-A3D2-0CD4E5F92FA9}</Project>
     </ProjectReference>
+    <ProjectReference Include="fake_cuda.vcxproj">
+      <Project>{3D1B5C3E-8179-5A75-9560-C81DFAEB1DE0}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="fake_nvcuvid.vcxproj">
+      <Project>{6487E3A7-06EC-5435-9405-55A79895767E}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Import Project="Msm.targets" />

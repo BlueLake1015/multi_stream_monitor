@@ -93,6 +93,8 @@ int main(int argc, char **argv)
         for (const SpliceEvent &e : ts.splices)
             std::printf("  SCTE 35: %s\n", e.text.c_str());
     }
+    if (const std::string decoder = channel->stats().decoder; !decoder.empty())
+        std::printf("decoder: %s\n", decoder.c_str());
     const auto picture = channel->picture();
     std::printf("last picture: %dx%d\n", picture ? picture->width : 0, picture ? picture->height : 0);
     return picture || !channel->stats().hasVideo ? 0 : 1;

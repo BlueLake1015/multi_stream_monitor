@@ -76,6 +76,22 @@ a graphics card, manages 49 streams of 1920 × 1080p25 H.264 at 6 Mbit/s at the 
 (`tests/load.py` measures it). When a computer is too slow, a note in the event list says so. **Settings > Decoding** then
 has two faster modes, of which *Only key pictures* needs the least.
 
+### Decoding with the GPU
+
+**Settings > Decoding > Decode with the GPU where possible** is off at first. The details of a stream then show what
+really decodes it, for example `h264, d3d11va` or only `h264` for the processor.
+
+| | Windows | Linux |
+|---|---|---|
+| NVIDIA | Direct3D 11, NVDEC | NVDEC, VDPAU |
+| Intel, AMD | Direct3D 11, DXVA2 | VA-API |
+
+The codecs depend on the GPU: usually H.264, HEVC, VP9 and MPEG-2, on newer ones AV1. When a GPU does not know a format, has too
+many streams or fails, the next method and at last the processor takes over. The pictures are copied to normal memory,
+which takes a part of the gain.
+
+The tests use a stand-in for the driver of an NVIDIA GPU (`tests/fake_gpu.c`). It has not been tried with real GPUs yet.
+
 ## Build
 
 ### Linux
@@ -102,6 +118,9 @@ Qt is needed. Two libraries have to be there:
 |---|---|---|
 | Qt 6 for MSVC, x64 | `C:\Qt\6.8.3\msvc2022_64` | `MsmQtDir` |
 | FFmpeg 6.1 or later, shared, with `bin`, `include` and `lib` | `deps\ffmpeg` | `MsmFFmpegDir` |
+
+FFmpeg can only use the GPU methods it was built with: `ffmpeg -hwaccels` lists them, and `d3d11va` should be there.
+`scripts/build_ffmpeg_windows.sh` makes such a build on Linux from the sources in `msp_project`.
 
 For other places set environment variables with the names of the properties, or write a file `vs\local.props`, which git ignores:
 

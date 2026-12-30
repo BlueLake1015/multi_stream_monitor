@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 target = pathlib.Path(sys.argv[1])
 ffmpeg = sys.argv[2] if len(sys.argv) > 2 else "ffmpeg"
 target.mkdir(parents=True, exist_ok=True)
+os.environ["SVT_LOG"] = "1"  # the AV1 encoder only reports errors
 
 
 def make(name, *args):
@@ -44,11 +45,11 @@ jobs = [
     ("still.ts", *lavfi("smptebars=s=640x360:r=25:d=6", "sine=440:r=48000:d=6,volume=4"), *x264, "-c:a", "aac", "-muxrate", "2M", *ts),
     # A small moving clock in an otherwise still picture
     ("clock.ts", *lavfi("color=0x404040:s=640x360:r=25:d=6[bg];testsrc2=s=64x36:r=25:d=6[t];[bg][t]overlay=560:20"), *x264, "-muxrate", "2M", *ts),
-    ("clip.mp4", *lavfi("testsrc2=s=640x360:r=30:d=4", "sine=440:r=44100:d=4"), *x264, "-c:a", "aac"),
     # Sound that is only recognised by its content: AAC as LATM, and DTS
     ("latm.ts", *lavfi("testsrc2=s=640x360:r=25:d=6", "sine=440:r=48000:d=6,volume=0.5"), "-map", "0", "-map", "1", "-map", "1", *x264, "-c:a:0", "aac", "-strict", "-2",
      "-c:a:1", "dca", "-ac:a:1", "2", "-mpegts_flags", "latm", *ts),
     ("av1.mkv", *lavfi("testsrc2=s=640x360:r=25:d=6"), "-c:v", "libsvtav1", "-preset", "12", "-g", "25", "-pix_fmt", "yuv420p"),
+    ("clip.mp4", *lavfi("testsrc2=s=640x360:r=30:d=4", "sine=440:r=44100:d=4"), *x264, "-c:a", "aac"),
     ("hdr.mkv", *lavfi("testsrc2=s=640x360:r=25:d=3,format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc"),
      "-c:v", "libx264", "-preset", "ultrafast", "-color_trc", "smpte2084", "-colorspace", "bt2020nc", "-color_primaries", "bt2020"),
 ]

@@ -39,9 +39,11 @@
   </Target>
 
   <!-- DLLs of FFmpeg, and of Qt with its plugins -->
-  <Target Name="MsmDeploy" AfterTargets="Link" Condition="'$(MsmDeployQt)'=='true'" Inputs="$(TargetPath)" Outputs="$(IntDir)deploy.stamp">
+  <ItemGroup Condition="'$(MsmDeployQt)'=='true'">
+    <MsmDll Include="$(MsmFFmpegDir)bin\*.dll" Visible="false" />
+  </ItemGroup>
+  <Target Name="MsmDeploy" AfterTargets="Link" Condition="'$(MsmDeployQt)'=='true'" Inputs="$(TargetPath);@(MsmDll)" Outputs="$(IntDir)deploy.stamp">
     <ItemGroup>
-      <MsmDll Include="$(MsmFFmpegDir)bin\*.dll" />
       <MsmLicense Include="$(MsmFFmpegDir)licenses\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(MsmDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />

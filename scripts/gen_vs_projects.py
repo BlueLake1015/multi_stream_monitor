@@ -31,11 +31,14 @@ projects = [
      {"MsmUseFFmpeg": "true", "MsmUseQt": "true", "MsmDeployQt": "true", "MsmWindows": "true", "GenerateManifest": "false"}),
     ("msm-probe", "Application", ["tools/msm_probe.cpp"], ["MsmCore"], {"MsmUseFFmpeg": "true"}),
 ] + [(name, "Application", [f"tests/{name}.cpp"], ["MsmCore", "MsmUi"], {"MsmUseFFmpeg": "true", "MsmUseQt": "true", "MsmUseQtTest": "true"})
-     for name in ("test_core", "test_streams", "test_ui")]
+     for name in ("test_core", "test_streams", "test_ui")
+] + [(name, "DynamicLibrary", ["tests/fake_gpu.c"], [], {"TargetName": target, "OutDir": "$(OutDir)test_gpu\\"})
+     for name, target in (("fake_cuda", "nvcuda"), ("fake_nvcuvid", "nvcuvid"))]
+beside = {"test_streams": ["fake_cuda", "fake_nvcuvid"]}  # are built before, but not linked
 
 
 def kind(path):
-    return {".cpp": "ClCompile", ".rc": "ResourceCompile", ".manifest": "None"}.get(pathlib.Path(path).suffix, "ClInclude")
+    return {".cpp": "ClCompile", ".c": "ClCompile", ".rc": "ResourceCompile", ".manifest": "None"}.get(pathlib.Path(path).suffix, "ClInclude")
 
 
 def windows(path):
@@ -49,15 +52,19 @@ def project(name, type_, files, needs, properties):
         if lines:
             items += f"  <ItemGroup>\n{lines}  </ItemGroup>\n"
     if needs:
+        only = "      <LinkLibraryDependencies>false</LinkLibraryDependencies>\n"
         items += "  <ItemGroup>\n" + "".join(
-            f'    <ProjectReference Include="{n}.vcxproj">\n      <Project>{guid(n)}</Project>\n    </ProjectReference>\n' for n in needs) + "  </ItemGroup>\n"
+            f'    <ProjectReference Include="{n}.vcxproj">\n      <Project>{guid(n)}</Project>\n{only if n not in needs else ""}    </ProjectReference>\n'
+            for n in needs + beside.get(name, [])) + "  </ItemGroup>\n"
     configurations = "".join(f"""    <ProjectConfiguration Include="{c}|x64">
       <Configuration>{c}</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
 """ for c in ("Debug", "Release"))
-    extra = "".join(f"    <{k}>{v}</{k}>\n" for k, v in properties.items() if k != "GenerateManifest")
-    manifest = "  <PropertyGroup>\n    <GenerateManifest>false</GenerateManifest>\n  </PropertyGroup>\n" if "GenerateManifest" in properties else ""
+    late = ("GenerateManifest", "TargetName", "OutDir")  # these replace what Msm.props or Visual Studio have set
+    extra = "".join(f"    <{k}>{v}</{k}>\n" for k, v in properties.items() if k not in late)
+    lines = "".join(f"    <{k}>{v}</{k}>\n" for k, v in properties.items() if k in late)
+    manifest = f"  <PropertyGroup>\n{lines}  </PropertyGroup>\n" if lines else ""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
@@ -106,7 +113,7 @@ def filters(files):
 
 def solution(studio, exact):
     cpp, folder = "{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}", "{2150E333-8FDC-42A3-9474-1A3956D46DE8}"
-    tests = [p[0] for p in projects if p[0].startswith("test_")]
+    tests = [p[0] for p in projects if p[0].startswith(("test_", "fake_"))]
     # The first project is the one that starts with F5
     ordered = sorted(projects, key=lambda p: p[0] != "MultiStreamMonitor")
     text = f"\nMicrosoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio Version {studio}\n"

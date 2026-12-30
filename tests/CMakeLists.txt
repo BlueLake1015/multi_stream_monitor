@@ -31,8 +31,19 @@ function(msm_add_tests name)
   endforeach()
 endfunction()
 
+# Stands in for the driver of a GPU. In a folder of its own, where no other program finds it.
+foreach(library cuda nvcuvid)
+  add_library(fake_${library} SHARED fake_gpu.c)
+  set_target_properties(fake_${library} PROPERTIES OUTPUT_NAME ${library} SOVERSION 1 AUTOMOC OFF
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/test_gpu" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/test_gpu")
+endforeach()
+if(WIN32)
+  set_target_properties(fake_cuda PROPERTIES OUTPUT_NAME nvcuda)
+endif()
+
 msm_add_tests(test_core)
 msm_add_tests(test_streams)
+add_dependencies(test_streams fake_cuda fake_nvcuvid)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_ui.cpp")
   msm_add_tests(test_ui)
 endif()
