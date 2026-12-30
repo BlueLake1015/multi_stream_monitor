@@ -574,6 +574,7 @@ void Source::updateRoutes(AVFormatContext *context)
     routes_.assign(context->nb_streams, {});
     old.resize(std::max(old.size(), routes_.size()));
     std::vector<bool> usedPrograms(context->nb_programs, false);
+    std::vector<bool> undecided(context->nb_streams, false);
     for (const auto &channel : channels) {
         const AVProgram *program = chooseProgram(context, channel->program());
         std::vector<unsigned> indexes;
@@ -591,6 +592,7 @@ void Source::updateRoutes(AVFormatContext *context)
             AVStream &s = *context->streams[i];
             const AVMediaType type = s.codecpar->codec_type;
             const bool subtitle = s.codecpar->codec_id == AV_CODEC_ID_DVB_SUBTITLE;
+            undecided[i] = s.codecpar->codec_id == AV_CODEC_ID_NONE;
             if ((type != AVMEDIA_TYPE_VIDEO && type != AVMEDIA_TYPE_AUDIO && !subtitle) || s.codecpar->codec_id == AV_CODEC_ID_NONE ||
                 s.disposition & AV_DISPOSITION_ATTACHED_PIC || (type == AVMEDIA_TYPE_VIDEO && video))
                 continue;
@@ -620,8 +622,9 @@ void Source::updateRoutes(AVFormatContext *context)
         if (!streams.empty())
             channel->setStreams(std::move(streams));
     }
+    // FFmpeg recognises some codecs only by their data, e.g. AAC as LATM. It must get to see them.
     for (unsigned i = 0; i < context->nb_streams; ++i)
-        context->streams[i]->discard = routes_[i].empty() ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
+        context->streams[i]->discard = routes_[i].empty() && !undecided[i] ? AVDISCARD_ALL : AVDISCARD_DEFAULT;
     for (unsigned i = 0; i < context->nb_programs; ++i)
         context->programs[i]->discard = usedPrograms[i] ? AVDISCARD_DEFAULT : AVDISCARD_ALL;
 }

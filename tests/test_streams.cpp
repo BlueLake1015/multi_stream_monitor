@@ -172,6 +172,19 @@ private slots:
         QVERIFY(wait([&] { return w.alarm(AlarmType::Freeze) && w.alarm(AlarmType::Loud); }));
         QVERIFY(!w.raised.contains(QLatin1String("black")));
     }
+    void soundThatHasToBeRecognised()
+    {
+        Watch w(path("latm.ts"));
+        QVERIFY(wait([&] { return w.channel->stats().audio.size() == 2; }));
+        QVERIFY(wait([&] {
+            const auto audio = w.channel->stats().audio;
+            return audio[0].levels.momentary > -40 && audio[1].levels.momentary > -40;
+        }));
+        QCOMPARE(w.channel->stats().audio[0].codec, std::string("aac_latm"));
+        QCOMPARE(w.channel->stats().audio[1].codec, std::string("dts"));
+        QVERIFY(wait([&] { return w.pictures() > 5; }));
+    }
+
 
     void aSmallClockIsMotion()
     {
